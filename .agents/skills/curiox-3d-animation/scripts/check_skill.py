@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
+import ast
 import json
-import py_compile
 import re
 import sys
 from pathlib import Path
 
 REQUIRED_DIRS = ("references", "scripts", "templates", "examples")
 EXPECTED_NAME = "curiox-3d-animation"
-LINK_RE = re.compile(r"\[[^\]]+\]\((\./[^)#]+)\)")
+LINK_RE = re.compile(r"\[[^\]]+\]\((\.[^)#]+)\)")
 
 
 def parse_frontmatter(md_text: str) -> tuple[dict | None, str | None]:
@@ -36,7 +36,15 @@ def parse_frontmatter(md_text: str) -> tuple[dict | None, str | None]:
 
 def check_skill(skill_dir: Path) -> tuple[list[str], dict]:
     errors: list[str] = []
-    stats = {"references": 0, "scripts": 0, "templates": 0, "examples": 0, "json_checked": 0, "py_checked": 0}
+    stats = {
+        "references": 0,
+        "scripts": 0,
+        "templates": 0,
+        "examples": 0,
+        "links_checked": 0,
+        "json_checked": 0,
+        "py_checked": 0,
+    }
 
     skill_md = skill_dir / "SKILL.md"
     if not skill_md.is_file():
@@ -65,18 +73,21 @@ def check_skill(skill_dir: Path) -> tuple[list[str], dict]:
             if not files:
                 errors.append(f"Directory {sub}/ is empty")
 
-    # Verify all relative ./ links in SKILL.md exist.
-    for match in LINK_RE.findall(text):
-        target = (skill_dir / match).resolve()
-        if not target.exists():
-            errors.append(f"Broken relative link in SKILL.md: {match}")
+    # Verify relative links across SKILL.md and all markdown reference docs.
+    for md_file in sorted(skill_dir.rglob("*.md")):
+        md_text = md_file.read_text(encoding="utf-8")
+        for match in LINK_RE.findall(md_text):
+            stats["links_checked"] += 1
+            target = (md_file.parent / match).resolve()
+            if not target.exists():
+                errors.append(f"Broken relative link in {md_file.relative_to(skill_dir)}: {match}")
 
-    # Compile-check all Python files in skill.
+    # Syntax-check all Python files without leaving __pycache__ artifacts.
     for py_file in sorted(skill_dir.rglob("*.py")):
         try:
-            py_compile.compile(str(py_file), doraise=True)
+            ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
             stats["py_checked"] += 1
-        except py_compile.PyCompileError as exc:
+        except SyntaxError as exc:
             errors.append(f"Python syntax error in {py_file.relative_to(skill_dir)}: {exc}")
 
     # Parse-check all JSON files in skill.
@@ -106,6 +117,7 @@ def main() -> int:
     print(f"  scripts    : {stats['scripts']} file(s)")
     print(f"  templates  : {stats['templates']} file(s)")
     print(f"  examples   : {stats['examples']} file(s)")
+    print(f"  links_ok   : {stats['links_checked']} link(s)")
     print(f"  py_checked : {stats['py_checked']} file(s)")
     print(f"  json_valid : {stats['json_checked']} file(s)")
     return 0

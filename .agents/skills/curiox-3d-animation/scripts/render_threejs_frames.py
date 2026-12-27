@@ -41,6 +41,14 @@ def find_browser_executable() -> str | None:
     return None
 
 
+def find_local_three_build(start_dir: Path) -> Path | None:
+    for parent in [start_dir, *start_dir.parents, Path.cwd()]:
+        candidate = parent / "node_modules" / "three" / "build"
+        if (candidate / "three.module.js").is_file():
+            return candidate
+    return None
+
+
 def capture_frames(
     html_path: Path,
     out_dir: Path,
@@ -60,8 +68,10 @@ def capture_frames(
         raise RuntimeError("No Chromium/Google Chrome binary found.")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    httpd, port = start_static_server(html_path.parent.resolve())
-    url = f"http://127.0.0.1:{port}/{html_path.name}"
+    html_resolved = html_path.resolve()
+    local_three = find_local_three_build(html_resolved.parent)
+    httpd, port = start_static_server(html_resolved.parent)
+    url = f"http://127.0.0.1:{port}/{html_resolved.name}"
 
     total_frames = max(1, int(round(duration * fps)))
     if max_frames is not None:
@@ -84,13 +94,39 @@ def capture_frames(
                 ],
             )
             page = browser.new_page(viewport={"width": width, "height": height})
+            if local_three:
+                def fulfill_three(route: object) -> None:
+                    req_url = route.request.url  # type: ignore[attr-defined]
+                    marker = "/build/"
+                    if marker in req_url:
+                        fname = req_url.split(marker, 1)[1].split("?", 1)[0]
+                        target = (local_three / fname).resolve()
+                        if target.is_file() and local_three.resolve() in target.parents:
+                            route.fulfill(  # type: ignore[attr-defined]
+                                status=200,
+                                content_type="text/javascript; charset=utf-8",
+                                headers={"Access-Control-Allow-Origin": "*"},
+                                path=str(target),
+                            )
+                            return
+                    route.continue_()  # type: ignore[attr-defined]
+
+                page.route("**/three*/build/*", fulfill_three)
+
             page.on("pageerror", lambda err: console_errors.append(str(err)))
+            page.on(
+                "console",
+                lambda msg: console_errors.append(f"console.{msg.type}: {msg.text}")
+                if msg.type == "error"
+                else None,
+            )
             page.goto(url, wait_until="networkidle", timeout=30000)
 
             has_hook = page.evaluate("() => Boolean(window.__CURIOX__ && typeof window.__CURIOX__.setTime === 'function')")
             if not has_hook:
+                detail = f" Console errors: {console_errors}" if console_errors else ""
                 raise RuntimeError(
-                    "Scene page must expose window.__CURIOX__.setTime(seconds) for deterministic capture."
+                    "Scene page must expose window.__CURIOX__.setTime(seconds) for deterministic capture." + detail
                 )
 
             for idx in range(total_frames):

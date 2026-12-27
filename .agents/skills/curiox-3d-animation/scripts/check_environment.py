@@ -63,6 +63,22 @@ def check_hindi_fonts() -> list[str]:
     return families
 
 
+def check_threejs_local() -> dict[str, Any]:
+    node = shutil.which("node")
+    if not node:
+        return {"local_npm": False, "path": None}
+    res = subprocess.run(
+        [node, "-e", "console.log(require.resolve('three'))"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    if res.returncode == 0 and res.stdout.strip():
+        return {"local_npm": True, "path": res.stdout.strip()}
+    return {"local_npm": False, "path": None}
+
+
 def inspect_environment() -> dict[str, Any]:
     python_pkgs = ["PIL", "playwright", "yaml", "numpy", "scipy", "av", "edge_tts"]
     pkg_status = {p: importlib.util.find_spec(p) is not None for p in python_pkgs}
@@ -82,6 +98,7 @@ def inspect_environment() -> dict[str, Any]:
     gpu = check_gpu()
     hindi_fonts = check_hindi_fonts()
     espeak_hi = check_espeak_hindi()
+    threejs = check_threejs_local()
 
     ready_for_core = (
         binaries["ffmpeg"]["found"]
@@ -98,6 +115,7 @@ def inspect_environment() -> dict[str, Any]:
         "python_version": sys.version.split()[0],
         "gpu": gpu,
         "binaries": binaries,
+        "threejs": threejs,
         "python_packages": pkg_status,
         "espeak_hindi_voice": espeak_hi,
         "hindi_fonts": hindi_fonts,
@@ -127,7 +145,9 @@ def main() -> int:
     print("\nPython Packages:")
     for pkg, found in report["python_packages"].items():
         print(f"  [{'OK  ' if found else 'MISS'}] {pkg}")
-    print(f"\neSpeak-NG Hindi voice : {'OK' if report['espeak_hindi_voice'] else 'MISSING'}")
+    three_note = report["threejs"]["path"] if report["threejs"]["local_npm"] else "not installed locally (uses unpkg.com CDN import map)"
+    print(f"\nThree.js (local npm)  : {'OK' if report['threejs']['local_npm'] else 'MISS'} — {three_note}")
+    print(f"eSpeak-NG Hindi voice : {'OK' if report['espeak_hindi_voice'] else 'MISSING'}")
     print(f"Hindi/Devanagari fonts: {', '.join(report['hindi_fonts']) or 'None detected'}")
     print(f"\nCore Pipeline Ready   : {'YES' if report['ready_for_core_pipeline'] else 'NO'}")
     return 0 if report["ready_for_core_pipeline"] else 1

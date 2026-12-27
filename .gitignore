@@ -5,3 +5,4 @@ tmp/
 *.mp4
 *.wav
 *.png
+node_modules/

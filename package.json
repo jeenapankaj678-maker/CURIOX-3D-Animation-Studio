@@ -1,0 +1,9 @@
+{
+  "name": "curiox-3d-animation-studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Local open-source Three.js runtime for CURIOX 3D Animation Studio",
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
