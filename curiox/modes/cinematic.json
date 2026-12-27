@@ -1,0 +1,17 @@
+{
+  "id": "cinematic",
+  "display_name": "Cinematic 3D Film Mode",
+  "description": "Flagship CURIOX Indian village & outdoor 3D animated short films with PBR lighting, skeletal GLB characters, and eased camera moves.",
+  "aspect_ratio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "target_duration_range_sec": [30, 300],
+  "renderer_preference": ["threejs_swiftshader", "blender_cpu"],
+  "pacing_shot_sec": [3.5, 7.0],
+  "default_bgm": "village_morning",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 142, "pitch": 48},
+  "camera_presets": ["establishing_wide", "tracking_side", "medium_two_shot", "close_up", "dolly_out"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

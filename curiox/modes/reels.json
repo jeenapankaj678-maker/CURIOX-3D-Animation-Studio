@@ -1,0 +1,17 @@
+{
+  "id": "reels",
+  "display_name": "Reels / YouTube Shorts Mode",
+  "description": "Vertical 9:16 high-retention short videos (30-60s) with punchy hooks, quick camera cuts, and tight subject framing.",
+  "aspect_ratio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 24,
+  "target_duration_range_sec": [15, 60],
+  "renderer_preference": ["threejs_swiftshader"],
+  "pacing_shot_sec": [1.8, 3.8],
+  "default_bgm": "happy_ending",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 158, "pitch": 56},
+  "camera_presets": ["medium_full", "close_up", "tracking_side", "low_angle_hero"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

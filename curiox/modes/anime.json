@@ -1,0 +1,17 @@
+{
+  "id": "anime",
+  "display_name": "Anime Story Mode",
+  "description": "Stylized expressive 3D/2D cartoon episodes with vibrant colors, reaction close-ups, and brisk storytelling beats.",
+  "aspect_ratio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "target_duration_range_sec": [60, 300],
+  "renderer_preference": ["threejs_swiftshader", "blender_cpu"],
+  "pacing_shot_sec": [2.5, 5.5],
+  "default_bgm": "village_morning",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 152, "pitch": 60},
+  "camera_presets": ["establishing_wide", "medium_two_shot", "close_up", "low_angle_hero"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

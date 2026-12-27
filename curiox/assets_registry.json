@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "studio": "CURIOX 3D Animation Studio",
+  "notes": "Preserved & registered verified CC0 1.0 assets. Non-commercial assets are explicitly quarantined and excluded from default production modes.",
+  "assets": [
+    {
+      "id": "raju_indian_opt",
+      "role": "character_child",
+      "display_name_hi": "राजू",
+      "path": "assets/v2/optimized/raju_indian_opt.glb",
+      "original_source_preserved": "assets/v2/models/raju_child_rigged_raw.glb",
+      "source_url": "https://grab3d.com/models/characters/child/",
+      "author": "Grab3D",
+      "license": "CC0-1.0",
+      "commercial_use": true,
+      "format": "glb",
+      "draco_compressed": false,
+      "rigged": true,
+      "bone_count": 24,
+      "animations": ["walk", "run"],
+      "morph_targets": 0,
+      "known_limitations": [
+        "No native facial blendshapes/shape keys for blinking or lip-sync yet.",
+        "246k triangles preserved watertight (no decimation to avoid UV seam holes)."
+      ],
+      "allowed_modes": ["anime", "cinematic", "explainer", "reels"]
+    },
+    {
+      "id": "parrot_tota_rigged",
+      "role": "character_bird",
+      "display_name_hi": "तोता भाई",
+      "path": "assets/v2/optimized/parrot_tota_rigged.glb",
+      "original_source_preserved": "assets/v2/models/cute_parrot_static.glb",
+      "source_url": "https://grab3d.com/models/animals/cute-parrot/",
+      "author": "Grab3D",
+      "license": "CC0-1.0",
+      "commercial_use": true,
+      "format": "glb",
+      "draco_compressed": false,
+      "rigged": true,
+      "bone_count": 5,
+      "animations": ["flap"],
+      "morph_targets": 0,
+      "known_limitations": [
+        "Simple 5-bone wing/tail rig created in Blender 4.0.2; suitable for mid-ground flight and bobbing."
+      ],
+      "allowed_modes": ["anime", "cinematic", "explainer", "reels"]
+    }
+  ],
+  "quarantined_assets": [
+    {
+      "id": "parrot_animated_rome",
+      "path": "assets/v2/models/parrot_animated.glb",
+      "license": "CC-BY-NC-SA-3.0",
+      "commercial_use": false,
+      "reason": "Non-commercial license verified in dataarts/3-dreams-of-black/deploy/files/models/LICENSE.txt."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "explainer",
+  "display_name": "Explainer Mode",
+  "description": "Clear, structured educational explainers combining simplified 3D visual metaphors, stepped camera holds, and crisp narration.",
+  "aspect_ratio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "target_duration_range_sec": [60, 480],
+  "renderer_preference": ["threejs_swiftshader"],
+  "pacing_shot_sec": [4.0, 7.5],
+  "default_bgm": "happy_ending",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 145, "pitch": 50},
+  "camera_presets": ["establishing_wide", "medium_full", "static_subtle", "dolly_in"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

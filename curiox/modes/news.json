@@ -1,0 +1,17 @@
+{
+  "id": "news",
+  "display_name": "News Briefing Mode",
+  "description": "Fact-checked topical news summaries with clean framing, lower-third caption slots, rapid story cards, and neutral narration.",
+  "aspect_ratio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "target_duration_range_sec": [60, 240],
+  "renderer_preference": ["threejs_swiftshader"],
+  "pacing_shot_sec": [3.0, 5.5],
+  "default_bgm": "calm_night",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 150, "pitch": 46},
+  "camera_presets": ["static_subtle", "dolly_in", "pan_lr"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

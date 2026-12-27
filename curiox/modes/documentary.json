@@ -1,0 +1,17 @@
+{
+  "id": "documentary",
+  "display_name": "Documentary Mode",
+  "description": "Calm, research-backed narrative documentaries with slow cinematic pans, rich ambient soundscapes, and measured Hindi/English voiceover.",
+  "aspect_ratio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "target_duration_range_sec": [180, 900],
+  "renderer_preference": ["threejs_swiftshader", "blender_cpu"],
+  "pacing_shot_sec": [5.0, 9.0],
+  "default_bgm": "calm_night",
+  "voice_profile": {"engine": "espeak-ng", "voice": "hi", "speed": 135, "pitch": 44},
+  "camera_presets": ["establishing_wide", "dolly_in", "pan_lr", "crane_down"],
+  "enabled_modules": ["research", "script", "storyboard", "visual", "voice", "editing", "qc"],
+  "requires_commercial_safe_assets": true
+}

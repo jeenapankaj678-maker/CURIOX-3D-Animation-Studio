@@ -137,11 +137,50 @@ def find_stand_islands_and_remove(body_obj: bpy.types.Object) -> int:
                 to_delete.append(v)
 
     bmesh.ops.delete(bm, geom=list(set(to_delete)), context="VERTS")
+
+    # Second pass: remove remaining horizontal wooden perch bar using exact tan wood UV color + low-Z bound.
+    bm.faces.ensure_lookup_table()
+    bm.verts.ensure_lookup_table()
+    uv_layer = bm.loops.layers.uv.active
+    base_img = None
+    for mat in body_obj.data.materials:
+        if mat and mat.use_nodes:
+            for nd in mat.node_tree.nodes:
+                if nd.type == "TEX_IMAGE" and any(lk.to_socket.name == "Base Color" for lk in nd.outputs[0].links):
+                    base_img = nd.image
+                    break
+    bar_faces = []
+    if uv_layer and base_img:
+        px = list(base_img.pixels)
+        iw, ih = base_img.size
+        min_z_now = min((body_obj.matrix_world @ v.co).z for v in bm.verts)
+        for f in bm.faces:
+            cs = [body_obj.matrix_world @ v.co for v in f.verts]
+            cz = sum(p.z for p in cs) / len(cs) - min_z_now
+            cy = sum(p.y for p in cs) / len(cs)
+            if cz < 0.085 and cy < 0.055:
+                uvs = [l[uv_layer].uv for l in f.loops]
+                u = (sum(q.x for q in uvs) / len(uvs)) % 1.0
+                v = (sum(q.y for q in uvs) / len(uvs)) % 1.0
+                idx = (int(v * (ih - 1)) * iw + int(u * (iw - 1))) * 4
+                r = px[idx] ** (1.0 / 2.2) if px[idx] > 0 else 0.0
+                g = px[idx + 1] ** (1.0 / 2.2) if px[idx + 1] > 0 else 0.0
+                b = px[idx + 2] ** (1.0 / 2.2) if px[idx + 2] > 0 else 0.0
+                # Warm tan perch wood (excludes green tail & white feet).
+                if r > 0.72 and g > 0.60 and r > b + 0.12 and (r - g) > 0.04:
+                    bar_faces.append(f)
+        if bar_faces:
+            bmesh.ops.delete(bm, geom=bar_faces, context="FACES")
+            loose = [v for v in bm.verts if not v.link_faces]
+            if loose:
+                bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
     bm.to_mesh(body_obj.data)
     bm.free()
     body_obj.data.update()
-    print(f"Removed {len(set(to_delete))} wooden stand vertex/vertices from parrot.")
-    return len(set(to_delete))
+    removed_total = len(set(to_delete)) + len(bar_faces)
+    print(f"Removed {len(set(to_delete))} pedestal verts + {len(bar_faces)} horizontal perch bar faces from parrot.")
+    return removed_total
 
 
 def build_parrot() -> None:
