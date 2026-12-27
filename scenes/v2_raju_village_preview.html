@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>CURIOX V2 — Technical Proof (GLB Rigged Assets + PBR Indian Village)</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1d2530; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #badge {
+      position: fixed; left: 16px; bottom: 14px; padding: 6px 12px;
+      background: rgba(15, 20, 28, 0.62); color: #f6f1e6;
+      font-family: FreeSans, sans-serif; font-size: 13px; border-radius: 6px;
+      letter-spacing: 0.2px; pointer-events: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+<div id="badge">CURIOX V2 Technical Proof — Loading CC0 GLB & PBR assets…</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+  import { Sky } from 'three/addons/objects/Sky.js';
+
+  const badge = document.getElementById('badge');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.92;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xd8ccb8, 0.011);
+
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
+
+  // Atmospheric morning Sky shader + IBL environment map.
+  const sky = new Sky();
+  sky.scale.setScalar(260);
+  scene.add(sky);
+  const skyUniforms = sky.material.uniforms;
+  skyUniforms['turbidity'].value = 6.5;
+  skyUniforms['rayleigh'].value = 2.0;
+  skyUniforms['mieCoefficient'].value = 0.004;
+  skyUniforms['mieDirectionalG'].value = 0.82;
+
+  const sunDir = new THREE.Vector3();
+  const elevationDeg = 19;
+  const azimuthDeg = 132;
+  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elevationDeg), THREE.MathUtils.degToRad(azimuthDeg));
+  skyUniforms['sunPosition'].value.copy(sunDir);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const skyEnvScene = new THREE.Scene();
+  const skyClone = new Sky();
+  skyClone.scale.setScalar(50);
+  skyClone.material.uniforms['turbidity'].value = 6.5;
+  skyClone.material.uniforms['rayleigh'].value = 2.0;
+  skyClone.material.uniforms['sunPosition'].value.copy(sunDir);
+  skyEnvScene.add(skyClone);
+  scene.environment = pmrem.fromScene(skyEnvScene, 0.04).texture;
+  pmrem.dispose();
+
+  // Warm key sunlight with soft shadows + sky/ground fill.
+  const hemi = new THREE.HemisphereLight(0xd9ecff, 0x8f7150, 0.72);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xffe6bd, 2.8);
+  sun.position.copy(sunDir).multiplyScalar(32);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 4;
+  sun.shadow.camera.far = 75;
+  const d = 18;
+  sun.shadow.camera.left = -d;
+  sun.shadow.camera.right = d;
+  sun.shadow.camera.top = d;
+  sun.shadow.camera.bottom = -d;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+
+  const rim = new THREE.DirectionalLight(0x9bc4ff, 0.55);
+  rim.position.set(-14, 7, -10);
+  scene.add(rim);
+
+  // Texture loading helper (Poly Haven CC0 1K PBR sets).
+  const texLoader = new THREE.TextureLoader();
+  function loadPBR(base, rx = 1, ry = 1, roughnessVal = 0.92, normalScale = 0.85) {
+    const setup = (url, isColor) => {
+      const t = texLoader.load(url);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      t.anisotropy = 4;
+      if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    return new THREE.MeshStandardMaterial({
+      map: setup(`/assets/v2/textures/${base}_diffuse_1k.jpg`, true),
+      normalMap: setup(`/assets/v2/textures/${base}_nor_gl_1k.jpg`, false),
+      normalScale: new THREE.Vector2(normalScale, normalScale),
+      roughnessMap: setup(`/assets/v2/textures/${base}_rough_1k.jpg`, false),
+      roughness: roughnessVal,
+      metalness: 0.02,
+    });
+  }
+
+  const matGrass = loadPBR('grass_ground', 16, 16, 0.96, 1.0);
+  const matMudRoad = loadPBR('brown_mud_02', 2.5, 16, 0.94, 1.15);
+  const matPlaster = loadPBR('clay_plaster', 2.2, 1.4, 0.92, 0.95);
+  const matRoof = loadPBR('clay_roof_tiles_02', 3.4, 2.2, 0.88, 1.3);
+  const matWood = loadPBR('dark_wooden_planks', 1.4, 1.4, 0.86, 1.0);
+  const matBark = loadPBR('bark_brown_01', 1.5, 3.0, 0.96, 1.2);
+  const matStone = new THREE.MeshStandardMaterial({ color: 0x8b7e6e, roughness: 0.95, metalness: 0.02 });
+  const matBlueDoor = new THREE.MeshStandardMaterial({
+    map: matWood.map, normalMap: matWood.normalMap, color: 0x3b6c88, roughness: 0.78, metalness: 0.04,
+  });
+  const matInteriorDark = new THREE.MeshStandardMaterial({ color: 0x1e1812, roughness: 1.0 });
+
+  function groundHeight(x, z) {
+    return Math.sin(x * 0.09) * 0.14 + Math.cos(z * 0.08) * 0.10 + Math.max(0, (Math.abs(x) - 10) * 0.12);
+  }
+
+  // Rolling village ground plane.
+  const terrainGeo = new THREE.PlaneGeometry(140, 140, 48, 48);
+  terrainGeo.rotateX(-Math.PI / 2);
+  const pos = terrainGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const roadDist = Math.abs(x - Math.sin(z * 0.08) * 1.4);
+    const flatBlend = THREE.MathUtils.smoothstep(roadDist, 1.8, 5.5);
+    pos.setY(i, groundHeight(x, z) * flatBlend);
+  }
+  terrainGeo.computeVertexNormals();
+  const terrain = new THREE.Mesh(terrainGeo, matGrass);
+  terrain.receiveShadow = true;
+  scene.add(terrain);
+
+  // Winding mud village road slightly above terrain with curved edges.
+  const roadGeo = new THREE.PlaneGeometry(3.4, 90, 8, 90);
+  roadGeo.rotateX(-Math.PI / 2);
+  const rpos = roadGeo.attributes.position;
+  for (let i = 0; i < rpos.count; i++) {
+    const rx = rpos.getX(i);
+    const rz = rpos.getZ(i);
+    const curve = Math.sin(rz * 0.08) * 1.4;
+    const crown = Math.cos((rx / 1.7) * Math.PI * 0.5) * 0.045;
+    rpos.setX(i, rx + curve);
+    rpos.setY(i, 0.02 + crown);
+  }
+  roadGeo.computeVertexNormals();
+  const road = new THREE.Mesh(roadGeo, matMudRoad);
+  road.receiveShadow = true;
+  scene.add(road);
+
+  // Distant layered green hills for horizon depth.
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x677f54, roughness: 1.0, metalness: 0.0 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(18 + (i % 3) * 6, 20, 14), hillMat);
+    hill.scale.set(1.8, 0.42 + (i % 2) * 0.14, 1.2);
+    hill.position.set(Math.cos(a) * 58, -1.5, Math.sin(a) * 58 - 10);
+    scene.add(hill);
+  }
+
+  // Detailed Indian mud house (chabutra plinth, veranda pillars, recessed door, shuttered windows, khaprail roof).
+  function createIndianHouse(width = 5.4, depth = 4.2, wallH = 2.65, wallTint = 0xffffff) {
+    const g = new THREE.Group();
+    const wMat = matPlaster.clone();
+    wMat.color.setHex(wallTint);
+
+    // Raised mud chabutra / plinth.
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(width + 1.1, 0.36, depth + 2.0), matMudRoad);
+    plinth.position.set(0, 0.18, 0.45);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    g.add(plinth);
+
+    // Main mud walls.
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(width, wallH, depth), wMat);
+    walls.position.set(0, 0.36 + wallH / 2, -0.2);
+    walls.castShadow = true;
+    walls.receiveShadow = true;
+    g.add(walls);
+
+    // Lower earthy terracotta wainscot band.
+    const band = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.04, 0.48, depth + 0.04),
+      new THREE.MeshStandardMaterial({ map: matPlaster.map, color: 0xa45c3c, roughness: 0.94 })
+    );
+    band.position.set(0, 0.6, -0.2);
+    band.receiveShadow = true;
+    g.add(band);
+
+    // Recessed wooden door with frame, sill, and plank panel.
+    const doorZ = -0.2 + depth / 2 + 0.01;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.98, 0.16), matWood);
+    frame.position.set(-0.35, 1.35, doorZ + 0.04);
+    const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.84, 0.12), matBlueDoor);
+    doorPanel.position.set(-0.35, 1.30, doorZ + 0.02);
+    doorPanel.castShadow = true;
+    g.add(frame, doorPanel);
+
+    // Shuttered window with recessed dark opening & wooden lintel.
+    [1.35, -1.9].forEach((wx) => {
+      if (Math.abs(wx) > width / 2 - 0.7) return;
+      const wDark = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.82, 0.08), matInteriorDark);
+      wDark.position.set(wx, 1.65, doorZ);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.1, 0.24), matWood);
+      sill.position.set(wx, 1.22, doorZ + 0.08);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 0.22), matWood);
+      lintel.position.set(wx, 2.1, doorZ + 0.06);
+      const shutterL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.06), matBlueDoor);
+      shutterL.position.set(wx - 0.62, 1.65, doorZ + 0.09);
+      shutterL.rotation.y = 0.28;
+      const shutterR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.06), matBlueDoor);
+      shutterR.position.set(wx + 0.62, 1.65, doorZ + 0.09);
+      shutterR.rotation.y = -0.28;
+      g.add(wDark, sill, lintel, shutterL, shutterR);
+    });
+
+    // Veranda wooden pillars & beam.
+    const pillarZ = 0.45 + (depth + 2.0) / 2 - 0.22;
+    [-width / 2 + 0.25, 0.65, width / 2 - 0.25].forEach((px) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.105, wallH - 0.15, 10), matWood);
+      p.position.set(px, 0.36 + (wallH - 0.15) / 2, pillarZ);
+      p.castShadow = true;
+      g.add(p);
+    });
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 0.16, 0.18), matWood);
+    beam.position.set(0, 0.36 + wallH - 0.18, pillarZ);
+    beam.castShadow = true;
+    g.add(beam);
+
+    // Dual-slope khaprail tiled roof overhanging the veranda.
+    const slopeLen = depth * 0.72 + 1.2;
+    const roofW = width + 1.5;
+    const roofTilt = 0.46;
+    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(roofW, 0.16, slopeLen), matRoof);
+    frontSlope.position.set(0, 0.36 + wallH + 0.58, 0.92);
+    frontSlope.rotation.x = roofTilt;
+    frontSlope.castShadow = true;
+    frontSlope.receiveShadow = true;
+    const backSlope = new THREE.Mesh(new THREE.BoxGeometry(roofW, 0.16, slopeLen * 0.82), matRoof);
+    backSlope.position.set(0, 0.36 + wallH + 0.62, -1.65);
+    backSlope.rotation.x = -roofTilt;
+    backSlope.castShadow = true;
+    backSlope.receiveShadow = true;
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, roofW + 0.08, 10), matRoof);
+    ridge.rotation.z = Math.PI / 2;
+    ridge.position.set(0, 0.36 + wallH + 1.48, -0.35);
+    ridge.castShadow = true;
+    g.add(frontSlope, backSlope, ridge);
+
+    // Gable triangles.
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-depth / 2 - 0.1, 0);
+    gableShape.lineTo(depth / 2 + 0.1, 0);
+    gableShape.lineTo(-0.15, 1.38);
+    gableShape.closePath();
+    const gableGeo = new THREE.ShapeGeometry(gableShape);
+    const gL = new THREE.Mesh(gableGeo, wMat);
+    gL.rotation.y = Math.PI / 2;
+    gL.position.set(-width / 2 - 0.01, 0.36 + wallH, -0.2);
+    const gR = new THREE.Mesh(gableGeo, wMat);
+    gR.rotation.y = -Math.PI / 2;
+    gR.position.set(width / 2 + 0.01, 0.36 + wallH, -0.2);
+    g.add(gL, gR);
+
+    return g;
+  }
+
+  const house1 = createIndianHouse(5.4, 4.2, 2.55, 0xeed4b0);
+  house1.position.set(-6.2, 0.0, -3.5);
+  house1.rotation.y = Math.PI * 0.38;
+  scene.add(house1);
+
+  const house2 = createIndianHouse(4.6, 3.8, 2.4, 0xe6c39d);
+  house2.position.set(7.2, 0.0, -10.5);
+  house2.rotation.y = -Math.PI * 0.44;
+  scene.add(house2);
+
+  const house3 = createIndianHouse(5.0, 4.0, 2.5, 0xefd9bc);
+  house3.position.set(-7.5, 0.0, -16.5);
+  house3.rotation.y = Math.PI * 0.32;
+  scene.add(house3);
+
+  // Traditional Indian stone well (kuan) with pulley frame & rope.
+  const well = new THREE.Group();
+  const wellWall = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.18, 0.92, 20, 1, true), matStone);
+  wellWall.position.y = 0.46;
+  wellWall.material.side = THREE.DoubleSide;
+  wellWall.castShadow = true;
+  wellWall.receiveShadow = true;
+  const wellLip = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.14, 10, 24), matStone);
+  wellLip.rotation.x = Math.PI / 2;
+  wellLip.position.y = 0.92;
+  wellLip.castShadow = true;
+  const wellWater = new THREE.Mesh(
+    new THREE.CircleGeometry(0.95, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2f6978, roughness: 0.12, metalness: 0.25 })
+  );
+  wellWater.rotation.x = -Math.PI / 2;
+  wellWater.position.y = 0.62;
+  [-1.08, 1.08].forEach((px) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 2.4, 8), matWood);
+    post.position.set(px, 1.2, 0);
+    post.castShadow = true;
+    well.add(post);
+  });
+  const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), matWood);
+  crossbar.rotation.z = Math.PI / 2;
+  crossbar.position.y = 2.3;
+  const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 14), matWood);
+  pulley.rotation.z = Math.PI / 2;
+  pulley.position.set(0, 2.1, 0);
+  const rope = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 1.35, 6),
+    new THREE.MeshStandardMaterial({ color: 0xa48552, roughness: 1.0 })
+  );
+  rope.position.set(0, 1.38, 0);
+  well.add(wellWall, wellLip, wellWater, crossbar, pulley, rope);
+  well.position.set(4.6, 0.0, -3.2);
+  scene.add(well);
+
+  // Multi-branched stylized neem/mango trees (bark PBR + layered leafy canopy clusters).
+  function createTree(scale = 1.0, seed = 1) {
+    const g = new THREE.Group();
+    const leafColors = [0x2f6327, 0x3d7a31, 0x518c38, 0x62993d];
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.36, 3.0, 10), matBark);
+    trunk.position.y = 1.5;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    g.add(trunk);
+
+    const branchDefs = [
+      [0.65, 2.6, 0.25, -0.55, 0.25],
+      [-0.6, 2.4, -0.2, 0.58, -0.22],
+      [0.15, 2.7, -0.62, -0.18, -0.62],
+      [-0.2, 2.55, 0.58, 0.16, 0.58],
+    ];
+    branchDefs.forEach(([bx, by, bz, rz, rx], i) => {
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.15, 1.85, 8), matBark);
+      br.position.set(bx, by, bz);
+      br.rotation.set(rx, 0, rz);
+      br.castShadow = true;
+      g.add(br);
+      for (let k = 0; k < 3; k++) {
+        const ang = (seed * 1.7 + i * 2.1 + k * 2.09);
+        const r = 0.85 + (k % 2) * 0.25;
+        const leaf = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(r, 2),
+          new THREE.MeshStandardMaterial({ color: leafColors[(i + k) % leafColors.length], roughness: 0.86, metalness: 0.0 })
+        );
+        leaf.scale.set(1.2, 0.72, 1.15);
+        leaf.position.set(bx * 1.85 + Math.cos(ang) * 0.65, by + 1.15 + (k % 2) * 0.35, bz * 1.85 + Math.sin(ang) * 0.65);
+        leaf.castShadow = true;
+        leaf.receiveShadow = true;
+        g.add(leaf);
+      }
+    });
+    const topCrown = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.35, 2),
+      new THREE.MeshStandardMaterial({ color: leafColors[1], roughness: 0.85 })
+    );
+    topCrown.scale.set(1.25, 0.78, 1.15);
+    topCrown.position.y = 4.35;
+    topCrown.castShadow = true;
+    g.add(topCrown);
+
+    g.scale.setScalar(scale);
+    return g;
+  }
+
+  [
+    [-8.5, 1.5, 1.15, 1],
+    [8.2, -1.2, 1.32, 2],
+    [-4.8, -10.2, 1.08, 3],
+    [5.8, -16.8, 1.25, 4],
+    [11.5, -6.5, 1.4, 5],
+    [-11.8, -9.5, 1.35, 6],
+    [2.0, -24.5, 1.55, 7],
+    [-4.2, -25.0, 1.42, 8],
+  ].forEach(([x, z, s, seed]) => {
+    const t = createTree(s, seed);
+    t.position.set(x, 0, z);
+    scene.add(t);
+  });
+
+  // Loaders with local offline Draco decoder.
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('/node_modules/three/examples/jsm/libs/draco/gltf/');
+  const gltfLoader = new GLTFLoader();
+  gltfLoader.setDRACOLoader(draco);
+
+  function enableShadows(obj) {
+    obj.traverse((c) => {
+      if (c.isMesh) {
+        c.castShadow = true;
+        c.receiveShadow = true;
+        if (c.material) {
+          c.material.envMapIntensity = 0.75;
+        }
+      }
+    });
+  }
+
+  async function placeProp(url, x, y, z, scale = 1, rotY = 0) {
+    try {
+      const g = await gltfLoader.loadAsync(url);
+      const m = g.scene;
+      m.position.set(x, y, z);
+      m.scale.setScalar(scale);
+      m.rotation.y = rotY;
+      enableShadows(m);
+      scene.add(m);
+      return m;
+    } catch (err) {
+      console.warn('Prop skip:', url, err);
+      return null;
+    }
+  }
+
+  // Load Poly Haven CC0 village props.
+  const propJobs = [
+    placeProp('/assets/v2/props/planter_pot_clay/planter_pot_clay_1k.gltf', -3.45, 0.36, -1.9, 1.35, 0.3),
+    placeProp('/assets/v2/props/planter_pot_clay/planter_pot_clay_1k.gltf', 3.4, 0.02, -2.5, 1.5, 1.1),
+    placeProp('/assets/v2/props/brass_diya_lantern/brass_diya_lantern_1k.gltf', -3.6, 0.36, -2.8, 1.5, 0.2),
+    placeProp('/assets/v2/props/painted_wooden_bench/painted_wooden_bench_1k.gltf', 2.8, 0.02, -5.8, 1.0, -Math.PI * 0.48),
+    placeProp('/assets/v2/props/shrub_01/shrub_01_1k.gltf', -3.2, 0.0, -5.6, 1.4, 0.4),
+    placeProp('/assets/v2/props/shrub_01/shrub_01_1k.gltf', 3.4, 0.0, 0.4, 1.15, 1.8),
+    placeProp('/assets/v2/props/shrub_01/shrub_01_1k.gltf', 5.2, 0.0, -7.8, 1.6, 2.7),
+    placeProp('/assets/v2/props/grass_medium_01/grass_medium_01_1k.gltf', -2.4, 0.0, -0.5, 1.3, 0.2),
+    placeProp('/assets/v2/props/grass_medium_01/grass_medium_01_1k.gltf', 2.25, 0.0, -1.2, 1.25, 1.2),
+    placeProp('/assets/v2/props/grass_medium_01/grass_medium_01_1k.gltf', -2.3, 0.0, -4.4, 1.4, 2.1),
+    placeProp('/assets/v2/props/grass_medium_01/grass_medium_01_1k.gltf', 2.4, 0.0, -4.0, 1.35, 0.7),
+    placeProp('/assets/v2/props/grass_medium_01/grass_medium_01_1k.gltf', -1.8, 0.0, 2.2, 1.2, 2.5),
+  ];
+
+  // Load real rigged stylized child (Raju) & animated Parrot GLBs.
+  const [rajuGltf, parrotGltf] = await Promise.all([
+    gltfLoader.loadAsync('/assets/v2/models/raju_child_rigged.glb'),
+    gltfLoader.loadAsync('/assets/v2/models/parrot_animated.glb'),
+    ...propJobs,
+  ]);
+
+  // Setup Raju (scaled so bounding height ≈ 1.32 m child height, grounded at y = 0).
+  const rajuRoot = new THREE.Group();
+  const rajuModel = rajuGltf.scene;
+  enableShadows(rajuModel);
+  const rBox = new THREE.Box3().setFromObject(rajuModel);
+  const rSize = new THREE.Vector3();
+  rBox.getSize(rSize);
+  const rScale = 1.32 / Math.max(rSize.y, 0.001);
+  rajuModel.scale.setScalar(rScale);
+  rBox.setFromObject(rajuModel);
+  rajuModel.position.y -= rBox.min.y;
+  rajuRoot.add(rajuModel);
+  scene.add(rajuRoot);
+
+  let rajuHeadBone = null;
+  let rajuNeckBone = null;
+  rajuModel.traverse((o) => {
+    if (o.isBone && o.name === 'Head') rajuHeadBone = o;
+    if (o.isBone && o.name === 'neck') rajuNeckBone = o;
+  });
+  const baseHeadQuat = rajuHeadBone ? rajuHeadBone.quaternion.clone() : null;
+  const baseNeckQuat = rajuNeckBone ? rajuNeckBone.quaternion.clone() : null;
+
+  const rajuMixer = new THREE.AnimationMixer(rajuModel);
+  const walkClip = rajuGltf.animations.find((a) => a.name.toLowerCase().includes('walk')) || rajuGltf.animations[0];
+  const rajuWalkAction = rajuMixer.clipAction(walkClip);
+  rajuWalkAction.play();
+
+  // Setup Parrot (real morph-target wing-flapping clip).
+  const parrotRoot = new THREE.Group();
+  const parrotModel = parrotGltf.scene;
+  enableShadows(parrotModel);
+  const pBox = new THREE.Box3().setFromObject(parrotModel);
+  const pSize = new THREE.Vector3();
+  pBox.getSize(pSize);
+  parrotModel.scale.setScalar(0.55 / Math.max(pSize.z, pSize.x, 0.001));
+  parrotRoot.add(parrotModel);
+  scene.add(parrotRoot);
+
+  const parrotMixer = new THREE.AnimationMixer(parrotModel);
+  const flapClip = parrotGltf.animations[0];
+  const parrotFlapAction = parrotMixer.clipAction(flapClip);
+  parrotFlapAction.play();
+
+  function easeInOut(u) {
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  }
+
+  function applyState(state) {
+    const t = state.t ?? 0;
+    const mode = state.mode ?? 'timeline';
+    const label = state.label ?? '';
+    if (badge) badge.textContent = label || 'CURIOX V2 Technical Proof';
+
+    // Character motion timeline (0–10s): walk 0–5.8s, decelerate/stop 5.8–6.6s, look at parrot 6.6–10s.
+    const walkDist = THREE.MathUtils.clamp(t, 0, 6.2) * 0.85;
+    const roadZ = 1.8 - walkDist;
+    const roadX = Math.sin(roadZ * 0.08) * 1.4 - 0.15;
+    rajuRoot.position.set(roadX, 0.04, roadZ);
+    rajuRoot.rotation.y = Math.PI + Math.cos(roadZ * 0.08) * 0.1;
+
+    // Skeletal walk playback speed eases to 0 when Raju stops.
+    const walkBlend = state.poseOverride === 'stop_look' ? 0.0 : t < 5.8 ? 1.0 : Math.max(0, 1.0 - (t - 5.8) / 0.8);
+    const animTime = state.poseOverride === 'stop_look' ? 0.0 : (t % walkClip.duration);
+    rajuMixer.setTime(animTime);
+    rajuWalkAction.setEffectiveWeight(walkBlend > 0.05 ? 1.0 : 0.25);
+
+    // Head turn toward parrot when stopped.
+    const lookAmount = state.poseOverride === 'stop_look' ? 1.0 : THREE.MathUtils.smoothstep(t, 5.8, 7.2);
+    if (rajuHeadBone && baseHeadQuat) {
+      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.24 * lookAmount, -0.52 * lookAmount, 0.06 * lookAmount));
+      rajuHeadBone.quaternion.copy(baseHeadQuat).multiply(turn);
+    }
+    if (rajuNeckBone && baseNeckQuat) {
+      const nturn = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08 * lookAmount, -0.18 * lookAmount, 0));
+      rajuNeckBone.quaternion.copy(baseNeckQuat).multiply(nturn);
+    }
+
+    // Parrot flight path beside Raju & hovering nearby when he stops.
+    const flapT = (t * 1.15) % flapClip.duration;
+    parrotMixer.setTime(flapT);
+    const pAngle = t * 0.9;
+    const pHover = lookAmount;
+    const px = roadX + THREE.MathUtils.lerp(1.15 + Math.sin(pAngle) * 0.35, 0.92, pHover);
+    const py = THREE.MathUtils.lerp(1.75 + Math.sin(t * 2.6) * 0.22, 1.62 + Math.sin(t * 3.1) * 0.14, pHover);
+    const pz = roadZ + THREE.MathUtils.lerp(-0.25 + Math.cos(pAngle) * 0.3, -0.65, pHover);
+    parrotRoot.position.set(px, py, pz);
+    parrotRoot.rotation.set(0.08 * Math.sin(t * 2.2), Math.PI * (pHover > 0.5 ? 1.25 : 0.96), -0.14 * Math.sin(pAngle));
+
+    // Camera presets for QC previews.
+    if (mode === 'character_closeup') {
+      camera.fov = 34;
+      camera.updateProjectionMatrix();
+      camera.position.set(roadX + 0.95, 1.18, roadZ - 2.35);
+      camera.lookAt(roadX + 0.28, 1.02, roadZ - 0.12);
+    } else if (mode === 'environment_wide') {
+      camera.fov = 44;
+      camera.updateProjectionMatrix();
+      camera.position.set(3.8, 3.6, 8.8);
+      camera.lookAt(-0.5, 1.45, -6.5);
+    } else if (mode === 'tracking_low') {
+      camera.fov = 40;
+      camera.updateProjectionMatrix();
+      camera.position.set(roadX - 2.25, 1.12, roadZ - 2.65);
+      camera.lookAt(roadX + 0.25, 1.05, roadZ);
+    } else if (mode === 'two_shot') {
+      camera.fov = 38;
+      camera.updateProjectionMatrix();
+      camera.position.set(roadX - 0.65, 1.38, roadZ - 3.1);
+      camera.lookAt(roadX + 0.42, 1.25, roadZ - 0.25);
+    } else if (mode === 'reaction_closeup') {
+      camera.fov = 32;
+      camera.updateProjectionMatrix();
+      camera.position.set(roadX + 0.35, 1.26, roadZ - 1.45);
+      camera.lookAt(roadX + 0.02, 1.10, roadZ);
+    } else if (mode === 'parrot_closeup') {
+      camera.fov = 32;
+      camera.updateProjectionMatrix();
+      camera.position.set(px - 0.55, py + 0.15, pz - 1.15);
+      camera.lookAt(px, py, pz);
+    } else {
+      const u = THREE.MathUtils.clamp(t / 10.0, 0, 1);
+      const e = easeInOut(u);
+      camera.fov = 40;
+      camera.updateProjectionMatrix();
+      camera.position.set(roadX + THREE.MathUtils.lerp(3.2, -1.2, e), THREE.MathUtils.lerp(2.7, 1.42, e), roadZ - THREE.MathUtils.lerp(4.8, 2.7, e));
+      camera.lookAt(roadX + 0.25, 1.12, roadZ - 0.15);
+    }
+
+    // Keep shadow frustum centered near Raju.
+    sun.target.position.set(roadX, 0, roadZ);
+    sun.target.updateMatrixWorld();
+
+    renderer.render(scene, camera);
+  }
+
+  window.__CURIOX_V2__ = {
+    ready: true,
+    setState: applyState,
+    stats: {
+      rajuAnims: rajuGltf.animations.map((a) => ({ name: a.name, dur: Number(a.duration.toFixed(2)) })),
+      parrotAnims: parrotGltf.animations.map((a) => ({ name: a.name, dur: Number(a.duration.toFixed(2)) })),
+      rajuHeight: 1.32,
+      hasHeadBone: Boolean(rajuHeadBone),
+    },
+  };
+  applyState({ t: 1.8, mode: 'environment_wide', label: 'CURIOX V2 — Indian Village Preview' });
+</script>
+</body>
+</html>
