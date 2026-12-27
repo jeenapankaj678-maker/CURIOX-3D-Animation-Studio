@@ -1,0 +1,140 @@
+{
+  "project_name": "राजू और जंगल का तोता",
+  "language": "hi",
+  "renderer": "threejs_swiftshader",
+  "character_bible": "sample_character_bible.json",
+  "resolution": {
+    "width": 960,
+    "height": 540
+  },
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "scene_01",
+      "title": "सुबह का आँगन",
+      "environment": "courtyard",
+      "time_of_day": "morning",
+      "duration_sec": 6.2,
+      "camera": {
+        "preset": "establishing_wide",
+        "movement": "crane_down",
+        "target": "raju",
+        "transition_out": "crossfade"
+      },
+      "characters": [
+        {
+          "id": "raju",
+          "action": "walk",
+          "expression": "happy",
+          "start_pos": [-2.2, 0.0, 0.6],
+          "end_pos": [0.2, 0.0, 0.2]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "सुबह के समय एक छोटे से भारतीय गाँव में राजू नाम का एक खुशमिजाज लड़का अपने घर के आँगन से निकला।",
+          "start_sec": 0.4,
+          "duration_sec": 5.3,
+          "emotion": "warm"
+        }
+      ],
+      "bgm": "village_morning",
+      "sfx": ["birds_chirp", "footsteps_soft"]
+    },
+    {
+      "id": "scene_02",
+      "title": "जंगल में तोते से दोस्ती",
+      "environment": "forest",
+      "time_of_day": "morning",
+      "duration_sec": 11.0,
+      "camera": {
+        "preset": "medium_two_shot",
+        "movement": "dolly_in",
+        "target": "raju",
+        "transition_out": "crossfade"
+      },
+      "characters": [
+        {
+          "id": "raju",
+          "action": "talk",
+          "expression": "happy",
+          "start_pos": [-0.9, 0.0, 0.3],
+          "end_pos": [-0.9, 0.0, 0.3]
+        },
+        {
+          "id": "tota",
+          "action": "fly",
+          "expression": "happy",
+          "start_pos": [1.4, 1.5, 0.2],
+          "end_pos": [0.85, 1.35, 0.3]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "वह कच्चे रास्ते पर चलते हुए पास के हरे जंगल की ओर गया। पक्षी पेड़ों पर चहचहा रहे थे।",
+          "start_sec": 0.3,
+          "duration_sec": 4.2,
+          "emotion": "warm"
+        },
+        {
+          "speaker": "raju",
+          "text": "नमस्ते तोता भाई! क्या तुम मेरे साथ गाँव चलोगे?",
+          "start_sec": 4.8,
+          "duration_sec": 2.6,
+          "emotion": "happy"
+        },
+        {
+          "speaker": "tota",
+          "text": "अरे वाह राजू! मुझे तुम्हारी दोस्ती बहुत अच्छी लगी, चलो चलते हैं!",
+          "start_sec": 7.7,
+          "duration_sec": 3.0,
+          "emotion": "happy"
+        }
+      ],
+      "bgm": "forest_mystery",
+      "sfx": ["birds_chirp", "wind_gentle"]
+    },
+    {
+      "id": "scene_03",
+      "title": "शाम की सीख",
+      "environment": "village",
+      "time_of_day": "sunset",
+      "duration_sec": 6.4,
+      "camera": {
+        "preset": "establishing_wide",
+        "movement": "dolly_out",
+        "target": "raju",
+        "transition_out": "fade_black"
+      },
+      "characters": [
+        {
+          "id": "raju",
+          "action": "wave",
+          "expression": "happy",
+          "start_pos": [-0.4, 0.0, 0.3],
+          "end_pos": [-0.4, 0.0, 0.3]
+        },
+        {
+          "id": "tota",
+          "action": "hop",
+          "expression": "happy",
+          "start_pos": [0.65, 1.1, 0.25],
+          "end_pos": [0.65, 1.1, 0.25]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "दोनों खुशी-खुशी गाँव लौट आए और शाम होने से पहले सब बच्चों के साथ खेले। यही सच्ची दोस्ती की सीख है।",
+          "start_sec": 0.4,
+          "duration_sec": 5.5,
+          "emotion": "warm"
+        }
+      ],
+      "bgm": "happy_ending",
+      "sfx": ["chime_magic", "wind_gentle"]
+    }
+  ]
+}

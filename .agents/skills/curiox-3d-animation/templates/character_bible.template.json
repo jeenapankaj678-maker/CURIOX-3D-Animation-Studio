@@ -1,0 +1,36 @@
+{
+  "studio": "CURIOX 3D Animation Studio",
+  "style": "stylized_low_poly_cartoon",
+  "characters": [
+    {
+      "id": "character_id",
+      "display_name_hi": "पात्र का नाम",
+      "role": "protagonist",
+      "species": "human",
+      "proportions": {
+        "body_height": 1.35,
+        "head_radius": 0.28,
+        "torso_width": 0.36,
+        "torso_height": 0.5,
+        "limb_radius": 0.065
+      },
+      "palette": {
+        "skin": "#d69a6c",
+        "hair": "#1f1b18",
+        "primary_outfit": "#e07a2f",
+        "secondary_outfit": "#f2eadc",
+        "accent": "#c0392b",
+        "shoes": "#4a3321"
+      },
+      "accessories": ["cap"],
+      "voice": {
+        "engine": "espeak-ng",
+        "voice": "hi",
+        "speed": 150,
+        "pitch": 62
+      },
+      "default_expression": "neutral",
+      "allowed_actions": ["idle", "walk", "run", "wave", "talk", "sit"]
+    }
+  ]
+}

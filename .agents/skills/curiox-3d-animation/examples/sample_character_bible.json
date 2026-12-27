@@ -1,0 +1,62 @@
+{
+  "studio": "CURIOX 3D Animation Studio",
+  "style": "stylized_low_poly_cartoon",
+  "characters": [
+    {
+      "id": "raju",
+      "display_name_hi": "राजू",
+      "role": "protagonist",
+      "species": "human",
+      "proportions": {
+        "body_height": 1.32,
+        "head_radius": 0.26,
+        "torso_width": 0.34,
+        "torso_height": 0.54,
+        "limb_radius": 0.065
+      },
+      "palette": {
+        "skin": "#d69a6c",
+        "hair": "#1f1b18",
+        "primary_outfit": "#e07a2f",
+        "secondary_outfit": "#f2eadc",
+        "accent": "#c0392b",
+        "shoes": "#4a3321"
+      },
+      "accessories": ["red_cap"],
+      "voice": {
+        "engine": "espeak-ng",
+        "voice": "hi",
+        "speed": 155,
+        "pitch": 68
+      },
+      "default_expression": "happy",
+      "allowed_actions": ["idle", "walk", "run", "wave", "talk", "sit"]
+    },
+    {
+      "id": "tota",
+      "display_name_hi": "तोता भाई",
+      "role": "companion",
+      "species": "bird_parrot",
+      "proportions": {
+        "body_height": 0.45,
+        "head_radius": 0.12,
+        "wing_span": 0.62
+      },
+      "palette": {
+        "body": "#2fa84f",
+        "belly": "#6fdc6b",
+        "beak": "#d93b2b",
+        "accent": "#f4d03f"
+      },
+      "accessories": ["neck_ring"],
+      "voice": {
+        "engine": "espeak-ng",
+        "voice": "hi",
+        "speed": 168,
+        "pitch": 86
+      },
+      "default_expression": "happy",
+      "allowed_actions": ["idle", "fly", "hop", "talk"]
+    }
+  ]
+}

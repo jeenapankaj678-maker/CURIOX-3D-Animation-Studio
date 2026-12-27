@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CURIOX 3D Scene Template</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #87c7f0; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+  <!-- For fully offline usage, install `three` locally and update this import map to ./node_modules/three/build/three.module.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+
+  // Override via query string or inline scene config.
+  const SCENE_CONFIG = {
+    environment: 'village',     // village | house_interior | courtyard | forest | farm_field | riverbank
+    timeOfDay: 'morning',       // dawn | morning | afternoon | sunset | night
+    durationSec: 5.0,
+    cameraMovement: 'dolly_in', // static_subtle | dolly_in | dolly_out | orbit_gentle | pan_lr | crane_down | tracking_side
+    characterAction: 'walk',    // idle | walk | run | wave | talk | sit
+    characterExpression: 'happy' // neutral | happy | sad | surprised | angry | speaking
+  };
+
+  const LIGHTING = {
+    dawn:      { sky: 0xf6b78d, fog: 0xf2c4a2, fogD: 0.018, hemiSky: 0xffd6b8, hemiGnd: 0x6b5b4e, sun: 0xffae66, sunI: 1.2 },
+    morning:   { sky: 0x87c7f0, fog: 0xcde8f7, fogD: 0.012, hemiSky: 0xb8e3ff, hemiGnd: 0x7f6b4e, sun: 0xfff3d1, sunI: 1.6 },
+    afternoon: { sky: 0x6db8f2, fog: 0xcfe7fb, fogD: 0.010, hemiSky: 0xd8efff, hemiGnd: 0x8f7b58, sun: 0xffffff, sunI: 1.75 },
+    sunset:    { sky: 0xee7f57, fog: 0xe08d6c, fogD: 0.018, hemiSky: 0xffb38a, hemiGnd: 0x5a423a, sun: 0xff8e42, sunI: 1.35 },
+    night:     { sky: 0x162238, fog: 0x1c2b45, fogD: 0.024, hemiSky: 0x3d5a8c, hemiGnd: 0x20232b, sun: 0xb8ccff, sunI: 0.6 },
+  };
+
+  const L = LIGHTING[SCENE_CONFIG.timeOfDay] || LIGHTING.morning;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(1); // Keep CPU SwiftShader fast and predictable.
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(L.sky);
+  scene.fog = new THREE.FogExp2(L.fog, L.fogD);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0, 2.2, 6.5);
+
+  scene.add(new THREE.HemisphereLight(L.hemiSky, L.hemiGnd, 0.95));
+  const sun = new THREE.DirectionalLight(L.sun, L.sunI);
+  sun.position.set(8, 12, 6);
+  scene.add(sun);
+
+  const lambert = (color) => new THREE.MeshLambertMaterial({ color });
+
+  function buildEnvironment(env) {
+    const group = new THREE.Group();
+    const groundColor = env === 'forest' ? 0x4e6d36 : env === 'courtyard' ? 0xb9805a : 0x6b9e4b;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), lambert(groundColor));
+    ground.rotation.x = -Math.PI / 2;
+    group.add(ground);
+
+    if (env === 'village' || env === 'courtyard') {
+      const path = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 40), lambert(0xc99c6d));
+      path.rotation.x = -Math.PI / 2;
+      path.position.y = 0.01;
+      group.add(path);
+
+      // Stylized Indian mud cottage with khaprail roof.
+      const hut = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.1, 2.8), lambert(0xe0b484));
+      body.position.y = 1.05;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.35, 4), lambert(0xa84a2a));
+      roof.position.y = 2.7;
+      roof.rotation.y = Math.PI / 4;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.25, 0.08), lambert(0x2d6d8c));
+      door.position.set(0, 0.62, 1.42);
+      hut.add(body, roof, door);
+      hut.position.set(-4.2, 0, -4.5);
+      group.add(hut);
+    }
+
+    const treeCount = env === 'forest' ? 14 : 5;
+    for (let i = 0; i < treeCount; i++) {
+      const angle = (i / treeCount) * Math.PI * 2;
+      const radius = env === 'forest' ? 5.5 + (i % 3) * 2.5 : 8.5 + (i % 2) * 3.0;
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.2, 8), lambert(0x6e472b));
+      trunk.position.y = 1.1;
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15 + (i % 3) * 0.22, 1), lambert(i % 2 ? 0x2e6e31 : 0x4b8f3a));
+      crown.position.y = 2.75;
+      tree.add(trunk, crown);
+      tree.position.set(Math.cos(angle) * radius, 0, -3.5 + Math.sin(angle) * radius * 0.65);
+      group.add(tree);
+    }
+    return group;
+  }
+
+  function createCartoonCharacter(palette = {}) {
+    const p = { skin: 0xd69a6c, kurta: 0xe07a2f, pants: 0xf2eadc, hair: 0x1f1b18, accent: 0xc0392b, ...palette };
+    const root = new THREE.Group();
+    const hip = new THREE.Group();
+    hip.position.y = 0.65;
+    root.add(hip);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.56, 12), lambert(p.kurta));
+    torso.position.y = 0.28;
+    hip.add(torso);
+
+    const head = new THREE.Group();
+    head.position.y = 0.78;
+    head.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 14), lambert(p.skin)));
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.265, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), lambert(p.accent));
+    cap.position.y = 0.04;
+    head.add(cap);
+
+    const eyeGeo = new THREE.SphereGeometry(0.036, 10, 10);
+    const eyeL = new THREE.Mesh(eyeGeo, lambert(0x111111));
+    const eyeR = new THREE.Mesh(eyeGeo, lambert(0x111111));
+    eyeL.position.set(-0.085, 0.03, 0.235);
+    eyeR.position.set(0.085, 0.03, 0.235);
+    const browGeo = new THREE.BoxGeometry(0.08, 0.018, 0.02);
+    const browL = new THREE.Mesh(browGeo, lambert(p.hair));
+    const browR = new THREE.Mesh(browGeo, lambert(p.hair));
+    browL.position.set(-0.085, 0.09, 0.24);
+    browR.position.set(0.085, 0.09, 0.24);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.02), lambert(0x7a1f1f));
+    mouth.position.set(0, -0.09, 0.24);
+    head.add(eyeL, eyeR, browL, browR, mouth);
+    hip.add(head);
+
+    function makeLimb(color, len, r, x, y) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, 0);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r, len, 10), lambert(color));
+      mesh.position.y = -len / 2;
+      pivot.add(mesh);
+      return pivot;
+    }
+    const armL = makeLimb(p.kurta, 0.44, 0.065, -0.29, 0.5);
+    const armR = makeLimb(p.kurta, 0.44, 0.065, 0.29, 0.5);
+    const legL = makeLimb(p.pants, 0.56, 0.075, -0.12, 0.02);
+    const legR = makeLimb(p.pants, 0.56, 0.075, 0.12, 0.02);
+    hip.add(armL, armR, legL, legR);
+
+    return { root, hip, torso, head, armL, armR, legL, legR, eyeL, eyeR, browL, browR, mouth };
+  }
+
+  scene.add(buildEnvironment(SCENE_CONFIG.environment));
+  const actor = createCartoonCharacter();
+  scene.add(actor.root);
+
+  function easeInOutCubic(u) {
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  }
+
+  function applyPoseAndExpression(ch, t, action, expr) {
+    const phase = t * Math.PI * 2;
+    ch.hip.position.y = 0.65;
+    ch.torso.rotation.x = 0;
+    ch.armL.rotation.set(0, 0, 0.08);
+    ch.armR.rotation.set(0, 0, -0.08);
+    ch.legL.rotation.x = 0;
+    ch.legR.rotation.x = 0;
+
+    if (action === 'walk') {
+      const w = phase * 1.8;
+      ch.legL.rotation.x = Math.sin(w) * 0.52;
+      ch.legR.rotation.x = -Math.sin(w) * 0.52;
+      ch.armL.rotation.x = -Math.sin(w) * 0.45;
+      ch.armR.rotation.x = Math.sin(w) * 0.45;
+      ch.hip.position.y = 0.65 + Math.abs(Math.sin(w)) * 0.06;
+    } else if (action === 'run') {
+      const r = phase * 3.1;
+      ch.legL.rotation.x = Math.sin(r) * 0.95;
+      ch.legR.rotation.x = -Math.sin(r) * 0.95;
+      ch.armL.rotation.x = -Math.sin(r) * 0.85;
+      ch.armR.rotation.x = Math.sin(r) * 0.85;
+      ch.torso.rotation.x = 0.2;
+      ch.hip.position.y = 0.65 + Math.abs(Math.sin(r)) * 0.14;
+    } else if (action === 'wave') {
+      ch.armR.rotation.z = -2.4 + Math.sin(phase * 2.4) * 0.35;
+    } else if (action === 'talk') {
+      ch.armR.rotation.x = -0.35 + Math.sin(phase * 2.1) * 0.2;
+      ch.head.rotation.x = Math.sin(phase * 1.4) * 0.07;
+    } else if (action === 'sit') {
+      ch.hip.position.y = 0.35;
+      ch.legL.rotation.x = -1.45;
+      ch.legR.rotation.x = -1.45;
+    }
+
+    // Periodic blink every ~3.6 seconds.
+    const blinkWindow = t % 3.6;
+    const eyeScaleY = blinkWindow > 3.46 ? 0.15 : expr === 'surprised' ? 1.25 : 1.0;
+    ch.eyeL.scale.y = eyeScaleY;
+    ch.eyeR.scale.y = eyeScaleY;
+
+    ch.browL.rotation.z = 0; ch.browR.rotation.z = 0;
+    ch.browL.position.y = 0.09; ch.browR.position.y = 0.09;
+    ch.mouth.scale.set(1.0, 0.7, 1.0);
+    if (expr === 'happy') { ch.browL.rotation.z = -0.12; ch.browR.rotation.z = 0.12; ch.mouth.scale.set(1.25, 1.15, 1.0); }
+    if (expr === 'sad')   { ch.browL.rotation.z = 0.28;  ch.browR.rotation.z = -0.28; ch.mouth.scale.set(0.85, 0.6, 1.0); }
+    if (expr === 'angry') { ch.browL.rotation.z = -0.35; ch.browR.rotation.z = 0.35; ch.browL.position.y = 0.065; ch.browR.position.y = 0.065; }
+    if (expr === 'surprised') { ch.browL.position.y = 0.14; ch.browR.position.y = 0.14; ch.mouth.scale.set(0.65, 2.2, 1.0); }
+    if (expr === 'speaking' || action === 'talk') {
+      const talkOpen = 0.4 + Math.abs(Math.sin(t * 11.0)) * 1.4;
+      ch.mouth.scale.set(0.95, talkOpen, 1.0);
+    }
+  }
+
+  function applyCamera(t, dur, move, target) {
+    const u = Math.max(0, Math.min(1, t / Math.max(dur, 0.001)));
+    const e = easeInOutCubic(u);
+    if (move === 'dolly_in') {
+      camera.position.set(0, 1.9 - 0.25 * e, 7.2 - 3.0 * e);
+    } else if (move === 'dolly_out') {
+      camera.position.set(0, 1.65 + 0.5 * e, 4.2 + 3.2 * e);
+    } else if (move === 'orbit_gentle') {
+      const a = -0.35 + 0.7 * e;
+      camera.position.set(Math.sin(a) * 5.8, 2.0, Math.cos(a) * 5.8);
+    } else if (move === 'crane_down') {
+      camera.position.set(0, 4.8 - 2.9 * e, 7.5 - 1.5 * e);
+    } else if (move === 'tracking_side') {
+      camera.position.set(target.x + 1.2, 1.8, 5.2);
+    } else {
+      camera.position.set(Math.sin(t * 0.6) * 0.08, 1.85, 5.8);
+    }
+    camera.lookAt(target.x, 1.15, target.z);
+  }
+
+  function setTime(t) {
+    applyPoseAndExpression(actor, t, SCENE_CONFIG.characterAction, SCENE_CONFIG.characterExpression);
+    applyCamera(t, SCENE_CONFIG.durationSec, SCENE_CONFIG.cameraMovement, actor.root.position);
+    renderer.render(scene, camera);
+  }
+
+  window.__CURIOX__ = { setTime, config: SCENE_CONFIG };
+  setTime(0);
+
+  // Live preview mode when opened manually in a browser.
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('play') === '1') {
+    const t0 = performance.now();
+    const tick = (now) => {
+      setTime(((now - t0) / 1000) % SCENE_CONFIG.durationSec);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>

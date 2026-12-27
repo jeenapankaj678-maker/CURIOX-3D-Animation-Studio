@@ -1,0 +1,52 @@
+{
+  "project_name": "PROJECT_TITLE_HERE",
+  "language": "hi",
+  "renderer": "threejs_swiftshader",
+  "character_bible": "character_bible.json",
+  "resolution": {
+    "width": 960,
+    "height": 540
+  },
+  "fps": 24,
+  "audio": {
+    "tts_engine": "espeak-ng",
+    "sample_rate": 48000,
+    "bgm_volume": 0.22,
+    "sfx_volume": 0.45
+  },
+  "scenes": [
+    {
+      "id": "scene_01",
+      "title": "दृश्य 1",
+      "environment": "village",
+      "time_of_day": "morning",
+      "duration_sec": 5.0,
+      "camera": {
+        "preset": "establishing_wide",
+        "movement": "dolly_in",
+        "target": "raju",
+        "transition_out": "crossfade"
+      },
+      "characters": [
+        {
+          "id": "raju",
+          "action": "walk",
+          "expression": "happy",
+          "start_pos": [-2.0, 0.0, 0.6],
+          "end_pos": [0.0, 0.0, 0.2]
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "narrator",
+          "text": "यहाँ हिंदी कहानी की पंक्ति लिखें।",
+          "start_sec": 0.4,
+          "duration_sec": 3.8,
+          "emotion": "warm"
+        }
+      ],
+      "bgm": "village_morning",
+      "sfx": ["birds_chirp"]
+    }
+  ]
+}
