@@ -1,0 +1,133 @@
+{
+  "title": "राजू और तोता — रहस्यमयी आवाज़ (Part 2)",
+  "duration_sec": 180.0,
+  "resolution": "1280x720",
+  "aspect_ratio": "16:9",
+  "fps": 24,
+  "assets": {
+    "raju": "assets/v2/optimized/raju_indian_opt.glb",
+    "tota": "assets/v2/optimized/parrot_tota_rigged_v1_1.glb"
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "name": "Hook: Unnatural Silence",
+      "start": 0.0,
+      "end": 15.0,
+      "camera": "Wide crane down over sunset-dusk village, tightening gently on Raju & hanging bell",
+      "animation": "Raju walks slowly and stops at t=6.0 looking at swinging bell; Tota circles sharply down",
+      "lighting": "Warm amber sunset fading into early dusk; veranda brass diya glows warmly",
+      "sfx": ["wind_dusk", "chime_triple", "footsteps_slow"]
+    },
+    {
+      "id": 2,
+      "name": "Veranda Clue",
+      "start": 15.0,
+      "end": 30.0,
+      "camera": "Low stealth tracking follow beside Raju toward House 1 veranda",
+      "animation": "Raju walks cautiously toward veranda, pauses looking at flickering diya; Tota hovers near eave",
+      "lighting": "Amber diya point light flickers softly against mud plaster wall",
+      "sfx": ["footsteps_slow", "wind_dusk", "chime_distant"]
+    },
+    {
+      "id": 3,
+      "name": "Tota Warning",
+      "start": 30.0,
+      "end": 46.0,
+      "camera": "Medium two-shot near wooden bench turning toward well",
+      "animation": "Raju stops and turns head toward well; Tota flaps briskly facing Raju then well",
+      "lighting": "Dusk deepens; first faint teal glow begins pulsing inside the stone well",
+      "sfx": ["birds_fading", "mystery_drone"]
+    },
+    {
+      "id": 4,
+      "name": "Well Whisper",
+      "start": 46.0,
+      "end": 62.0,
+      "camera": "Clean over-the-shoulder reveal (pulley posts flanking outside masonry rim, zero hair crop)",
+      "animation": "Raju faces well with subtle breathing & head turn; Tota circles left of pulley",
+      "lighting": "Teal-cyan shimmer rises from well water contrasting warm dusk sky",
+      "sfx": ["whisper_echo", "mystery_drone", "chime_low"]
+    },
+    {
+      "id": 5,
+      "name": "Courage & Run",
+      "start": 62.0,
+      "end": 78.0,
+      "camera": "Dynamic side-tracking run shot following Raju right-to-well",
+      "animation": "Raju uses run clip briskly; Tota flies low right ahead of Raju",
+      "lighting": "Warm lantern pools along road with glowing well beacon ahead",
+      "sfx": ["run_steps", "mystery_drone"]
+    },
+    {
+      "id": 6,
+      "name": "Metallic Echo & Rope Tug",
+      "start": 78.0,
+      "end": 96.0,
+      "camera": "Smooth slow orbital arc around stone well rim",
+      "animation": "Raju stops peering at rope; pulley wheel rotates & rope dips downward once; Tota hovers high",
+      "lighting": "Stronger pulsing cyan light from well shaft illuminating pulley rope",
+      "sfx": ["rope_creak", "chime_low", "mystery_drone"]
+    },
+    {
+      "id": 7,
+      "name": "Tota Scouts Above",
+      "start": 96.0,
+      "end": 112.0,
+      "camera": "Dramatic upward low-angle following Tota rising above neem canopy",
+      "animation": "Tota climbs swiftly in wide arc; Raju looks sharply upward pointing head up",
+      "lighting": "Twilight indigo sky with glowing golden-amber dust trail near ground",
+      "sfx": ["wing_whoosh", "wind_dusk", "mystery_drone"]
+    },
+    {
+      "id": 8,
+      "name": "Following the Trail",
+      "start": 112.0,
+      "end": 128.0,
+      "camera": "Tracking shot down winding twilight dirt road past House 2 toward House 3",
+      "animation": "Raju sprints along road following Tota & glowing trail particles",
+      "lighting": "Deep twilight blue-violet horizon with warm golden trail fireflies",
+      "sfx": ["run_steps", "wind_dusk", "chime_soft"]
+    },
+    {
+      "id": 9,
+      "name": "Hidden Chime Box",
+      "start": 128.0,
+      "end": 146.0,
+      "camera": "Medium dolly-in reveal behind House 3 near neem trunk & stone marker",
+      "animation": "Raju stops peering down in awe; antique brass chime box pulses teal-gold beside lantern",
+      "lighting": "Warm lantern + pulsing cyan-gold rim glow from chime box",
+      "sfx": ["chime_pulse", "mystery_drone"]
+    },
+    {
+      "id": 10,
+      "name": "Unexpected Reveal",
+      "start": 146.0,
+      "end": 162.0,
+      "camera": "Slow cinematic push-in two-shot on Raju, Tota & glowing brass mechanism",
+      "animation": "Raju turns upward toward Tota smiling in discovery; chime ring rotates smoothly",
+      "lighting": "Warm golden revelation glow balancing twilight indigo backdrop",
+      "sfx": ["reveal_chord", "chime_soft"]
+    },
+    {
+      "id": 11,
+      "name": "Distant Hill Signal",
+      "start": 162.0,
+      "end": 173.0,
+      "camera": "Dramatic pan-turn toward northern misty hills beyond village road",
+      "animation": "A second golden-blue signal beacon flickers on the far ridge; Raju & Tota turn abruptly",
+      "lighting": "Far hill beacon blooms vividly against deep dusk ridge silhouettes",
+      "sfx": ["beacon_boom", "chime_deep"]
+    },
+    {
+      "id": 12,
+      "name": "Cliffhanger Ending",
+      "start": 173.0,
+      "end": 180.0,
+      "camera": "Slow dramatic pull-back leaving Raju & Tota silhouetted against glowing road & hill beacon",
+      "animation": "Raju holds steady gazing at hills; Tota hovers closely flapping; title fade 'जारी रहेगा...'",
+      "lighting": "Epic twilight silhouette with distant hill beam piercing the mist",
+      "sfx": ["final_swell", "chime_deep"]
+    }
+  ]
+}
